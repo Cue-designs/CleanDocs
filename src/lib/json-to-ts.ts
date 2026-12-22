@@ -263,7 +263,8 @@ export function toPascalCase(input: string): string {
 export function singularize(word: string): string {
   if (/ies$/i.test(word) && word.length > 3) return word.slice(0, -3) + "y";
   if (/(s|x|z|ch|sh)es$/i.test(word)) return word.slice(0, -2);
-  if (/[^s]s$/i.test(word) && word.length > 1) return word.slice(0, -1);
+  if (/(us|is|ss)$/i.test(word)) return word;
+  if (/s$/i.test(word) && word.length > 1) return word.slice(0, -1);
   return word;
 }
 
