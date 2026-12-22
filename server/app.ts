@@ -9,6 +9,7 @@ import { ConfigError, env } from "./env.js";
 import { ApiError, errorBody, type AppEnv } from "./http.js";
 import { log } from "./log.js";
 import { noStore, requestLog, sameOriginOnly } from "./middleware.js";
+import { adminRoutes } from "./routes/admin.js";
 import { billingRoutes, stripeWebhookRoutes } from "./routes/billing.js";
 import { docsRoutes } from "./routes/docs.js";
 import { meRoutes } from "./routes/me.js";
@@ -65,6 +66,7 @@ export function createApp() {
   app.route("/share", shareRoutes);
   app.route("/billing", billingRoutes);
   app.route("/stripe", stripeWebhookRoutes);
+  app.route("/admin", adminRoutes);
 
   app.notFound((c) => c.json(errorBody("NOT_FOUND", "Not found."), 404));
 
