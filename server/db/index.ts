@@ -21,4 +21,9 @@ export function db(): Database {
   return instance;
 }
 
+/** Test hook: use another Drizzle Postgres client (e.g. in-memory PGlite). */
+export function setDatabaseForTests(database: unknown) {
+  instance = database as Database;
+}
+
 export { schema };
