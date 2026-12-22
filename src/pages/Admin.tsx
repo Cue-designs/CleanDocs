@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import AppHeader from "../components/AppHeader";
 import { Button, FullPageSpinner, Spinner } from "../components/ui";
 import { api, errorMessage } from "../lib/api";
+import { useSession } from "../lib/auth-client";
 import { useMe } from "../lib/me";
 import NotFound from "./NotFound";
 
@@ -46,6 +47,7 @@ function StatCard({ label, value }: { label: string; value: number | undefined }
 
 export default function Admin() {
   const { me } = useMe();
+  const { data: session } = useSession();
   const [stats, setStats] = useState<Stats | null>(null);
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -194,7 +196,9 @@ export default function Admin() {
                       <td className="px-4 py-3 text-zinc-300">{user.docs}</td>
                       <td className="px-4 py-3 text-zinc-400">{new Date(user.createdAt).toLocaleDateString()}</td>
                       <td className="px-4 py-3">
-                        {user.banned ? (
+                        {user.id === session?.user.id ? (
+                          <span className="text-xs text-zinc-600">You</span>
+                        ) : user.banned ? (
                           <span className="text-red-300" title={user.banReason ?? undefined}>
                             Banned{user.banReason ? ` · ${user.banReason}` : ""}
                           </span>

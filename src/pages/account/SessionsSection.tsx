@@ -113,7 +113,7 @@ export default function SessionsSection({ currentToken }: { currentToken: string
                       {current && <span className="ml-2 text-xs text-emerald-400">This device</span>}
                     </span>
                     <span className="block text-xs text-zinc-500">
-                      {session.ipAddress ? `${session.ipAddress} · ` : ""}
+                      {session.ipAddress && !/^[0:.]+$/.test(session.ipAddress) ? `${session.ipAddress} · ` : ""}
                       Last active {new Date(session.updatedAt).toLocaleString()}
                     </span>
                   </span>

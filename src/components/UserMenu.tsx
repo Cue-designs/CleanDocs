@@ -80,9 +80,10 @@ export default function UserMenu({ tone = "dark" }: { tone?: "dark" | "light" })
 
   const handleSignOut = async () => {
     setOpen(false);
+    // Leave private pages first so their guard doesn't bounce to sign-in.
+    navigate("/");
     await signOut();
     toast.success("Signed out");
-    navigate("/");
   };
 
   const item =
