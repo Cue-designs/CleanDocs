@@ -47,6 +47,7 @@ const router = createBrowserRouter([
       lazyPage("/two-factor", () => import("./pages/auth/TwoFactor.tsx")),
       lazyPage("/d/:shareId", () => import("./pages/SharedDoc.tsx")),
       privatePage("/docs", () => import("./pages/Docs.tsx")),
+      privatePage("/account", () => import("./pages/Account.tsx")),
       { path: "*", Component: NotFound },
     ],
   },
