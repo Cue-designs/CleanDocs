@@ -11,7 +11,7 @@ import {
   Sparkles,
   TerminalSquare,
 } from "lucide-react";
-import layersArt from "./assets/hero.png";
+import layersArt from "../assets/hero.png";
 
 type DemoTab = "json" | "types" | "docs";
 

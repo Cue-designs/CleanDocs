@@ -31,7 +31,7 @@ type ParsedField = {
   description: string;
 };
 
-export default function App() {
+export default function Workspace() {
   const [jsonInput, setJsonInput] = useState<string>("");
   const [errors, setErrors] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"table" | "interface">("table");
