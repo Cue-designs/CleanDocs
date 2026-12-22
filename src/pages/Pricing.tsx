@@ -1,108 +1,106 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
-  CheckCircle2,
-  CreditCard,
+  Loader2,
   LockKeyhole,
   Sparkles,
   TerminalSquare,
-  Users,
-  X,
 } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import toast from "react-hot-toast";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { PRO_PRICES } from "../../shared/plans";
+import UserMenu from "../components/UserMenu";
+import { api, errorMessage } from "../lib/api";
+import { useSession } from "../lib/auth-client";
+import { useConfig } from "../lib/config";
+import { useMe } from "../lib/me";
 
-type Plan = {
-  name: string;
-  monthly: number;
-  annual: number;
-  description: string;
-  features: string[];
-  action: string;
-  featured?: boolean;
-  icon: typeof Sparkles;
-};
+const YEARLY_SAVING = Math.round((1 - PRO_PRICES.year / (PRO_PRICES.month * 12)) * 100);
 
-const plans: Plan[] = [
+const FREE_FEATURES = [
+  "Nested TypeScript types from any JSON",
+  "Field explorer with editable descriptions",
+  "Save up to 10 docs, 100 KB each",
+  "Public read-only share links",
+  "Copy TypeScript to your clipboard",
+];
+
+const PRO_FEATURES = [
+  "Everything in Free",
+  "Unlimited saved docs",
+  "Docs up to 1 MB each",
+  "Markdown table export",
+  "Download as .ts, .md and .json",
+];
+
+const FAQ = [
   {
-    name: "Starter",
-    monthly: 0,
-    annual: 0,
-    description: "A clean start for individual API work.",
-    features: [
-      "JSON to TypeScript generation",
-      "Interactive field explorer",
-      "Copy and share outputs",
-      
-    ],
-    action: "Start for free",
-    icon: Sparkles,
+    q: "Can I cancel any time?",
+    a: "Yes. Cancel from your account page in a couple of clicks. Pro stays active until the end of the period you paid for, and you won't be charged again.",
   },
   {
-    name: "Pro",
-    monthly: 12,
-    annual: 9,
-    description: "More room for your growing API catalog.",
-    features: [
-      "Everything in Starter",
-      "Expanded document limits*",
-      "Saved API collections*",
-      "Priority support*",
-    ],
-    action: "Preview Pro checkout",
-    featured: true,
-    icon: TerminalSquare,
+    q: "What happens to my docs if I go back to Free?",
+    a: "Nothing is deleted. Your 10 oldest docs stay editable; any others become read-only until you upgrade again or delete some.",
   },
   {
-    name: "Team",
-    monthly: 29,
-    annual: 22,
-    description: "A shared reference point for your team.",
-    features: [
-      "Everything in Pro",
-      "Shared workspaces*",
-      "Team seats*",
-      "Shared API references*",
-    ],
-    action: "Preview Team checkout",
-    icon: Users,
+    q: "Do I need an account to use CleanDocs?",
+    a: "No. The workspace is free without an account and runs entirely in your browser. An account lets you save and share docs.",
+  },
+  {
+    q: "How are payments handled?",
+    a: "Payments go through Stripe. CleanDocs never sees or stores your card details. Stripe emails your receipts.",
   },
 ];
 
-type PaymentMethod = "card" | "paypal";
-
 export default function Pricing() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { data: session } = useSession();
+  const { me } = useMe();
+  const config = useConfig();
   const [annualBilling, setAnnualBilling] = useState(false);
-  const [checkoutPlan, setCheckoutPlan] = useState<Plan | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
-  const [confirmed, setConfirmed] = useState(false);
-  const [complete, setComplete] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const openCheckout = (plan: Plan) => {
-    setCheckoutPlan(plan);
-    setPaymentMethod("card");
-    setConfirmed(false);
-    setComplete(false);
+  const isPro = me?.plan === "pro";
+  const billingEnabled = config?.billingEnabled ?? false;
+
+  useEffect(() => {
+    document.title = "Pricing · CleanDocs";
+    if (params.get("checkout") === "cancelled") {
+      toast("Checkout cancelled. You haven't been charged.", { id: "checkout-cancelled" });
+    }
+  }, [params]);
+
+  const startCheckout = async () => {
+    if (!session) {
+      navigate(`/signup?redirect=${encodeURIComponent("/pricing")}`);
+      return;
+    }
+    setBusy(true);
+    try {
+      const path = isPro ? "/billing/portal" : "/billing/checkout";
+      const { url } = await api<{ url: string }>(path, {
+        method: "POST",
+        json: isPro ? {} : { interval: annualBilling ? "year" : "month" },
+      });
+      window.location.assign(url);
+    } catch (error) {
+      toast.error(errorMessage(error));
+      setBusy(false);
+    }
   };
 
-  const closeCheckout = () => {
-    setCheckoutPlan(null);
-    setComplete(false);
-  };
-
-  const handleCheckout = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setComplete(true);
-  };
-
-  const checkoutPrice = checkoutPlan
-    ? annualBilling
-      ? checkoutPlan.annual
-      : checkoutPlan.monthly
-    : 0;
+  const monthlyEquivalent = (PRO_PRICES.year / 12).toFixed(2);
+  const proAction = !billingEnabled
+    ? "Coming soon"
+    : isPro
+      ? "Manage your plan"
+      : session
+        ? "Upgrade to Pro"
+        : "Sign up for Pro";
 
   return (
     <div className="pricing-shell min-h-screen">
@@ -117,9 +115,12 @@ export default function Pricing() {
           <Link to="/#workflow">How it works</Link>
           <Link to="/workspace">Workspace</Link>
         </nav>
-        <Link to="/workspace" className="pricing-nav-cta">
-          Open workspace <ArrowUpRight size={15} />
-        </Link>
+        <div className="flex items-center gap-4">
+          <UserMenu tone="light" />
+          <Link to="/workspace" className="pricing-nav-cta">
+            Open workspace <ArrowUpRight size={15} />
+          </Link>
+        </div>
       </header>
 
       <main className="pricing-main">
@@ -132,24 +133,10 @@ export default function Pricing() {
             <br />
             <span>API documentation.</span>
           </h1>
-          <p>
-            Pick a plan preview and explore the checkout flow. The product is
-            still free to use.
-          </p>
-          <div className="pricing-preview-notice">
-            <LockKeyhole size={15} />
-            <span>
-              <strong>UI preview only.</strong> Prices and paid features are
-              illustrative; payments are not processed.
-            </span>
-          </div>
+          <p>Free for everyday API work. Pro when your catalog grows.</p>
         </section>
 
-        <div
-          className="billing-control"
-          role="group"
-          aria-label="Billing period"
-        >
+        <div className="billing-control" role="group" aria-label="Billing period">
           <button
             type="button"
             aria-pressed={!annualBilling}
@@ -164,278 +151,115 @@ export default function Pricing() {
             className={annualBilling ? "selected" : ""}
             onClick={() => setAnnualBilling(true)}
           >
-            Yearly <span>Save 25%</span>
+            Yearly <span>Save {YEARLY_SAVING}%</span>
           </button>
         </div>
 
-        <section className="plan-grid" aria-label="Plan previews">
-          {plans.map((plan, index) => {
-            const Icon = plan.icon;
-            const price = annualBilling ? plan.annual : plan.monthly;
-            return (
-              <article
-                className={`plan-card ${plan.featured ? "plan-featured" : ""}`}
-                key={plan.name}
-                style={{ "--plan-index": index } as React.CSSProperties}
-              >
-                {plan.featured && (
-                  <span className="plan-badge">MOST POPULAR</span>
-                )}
-                <div className="plan-heading">
-                  <span className="plan-icon">
-                    <Icon size={17} />
-                  </span>
-                  <h2>{plan.name}</h2>
-                </div>
-                <p className="plan-description">{plan.description}</p>
-                <div className="plan-price">
-                  <strong>{price === 0 ? "$0" : `$${price}`}</strong>
-                  <span>{price === 0 ? "forever" : "/ month"}</span>
-                </div>
-                {price > 0 && (
-                  <p className="plan-billing-note">
-                    {annualBilling
-                      ? "Billed yearly · UI preview"
-                      : "Billed monthly · UI preview"}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  className={`plan-action ${plan.featured ? "plan-action-primary" : ""}`}
-                  onClick={() =>
-                    plan.monthly === 0
-                      ? navigate("/workspace")
-                      : openCheckout(plan)
-                  }
-                >
-                  {plan.action} <ArrowRight size={15} />
-                </button>
-                <div className="plan-includes">WHAT'S INCLUDED</div>
-                <ul className="plan-features">
-                  {plan.features.map((feature) => (
-                    <li key={feature}>
-                      <Check size={15} /> <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                {plan.name === "Team" && (
-                  <p className="plan-footnote">
-                    * Illustrative feature preview
-                  </p>
-                )}
-              </article>
-            );
-          })}
+        <section className="plan-grid plan-grid-two" aria-label="Plans">
+          <article className="plan-card" style={{ "--plan-index": 0 } as CSSProperties}>
+            <div className="plan-heading">
+              <span className="plan-icon">
+                <Sparkles size={17} />
+              </span>
+              <h2>Free</h2>
+            </div>
+            <p className="plan-description">Everything you need for individual API work.</p>
+            <div className="plan-price">
+              <strong>$0</strong>
+              <span>forever</span>
+            </div>
+            <button
+              type="button"
+              className="plan-action"
+              onClick={() => navigate(session ? "/workspace" : "/signup")}
+            >
+              {session ? (isPro ? "Open workspace" : "Your current plan") : "Start for free"}{" "}
+              <ArrowRight size={15} />
+            </button>
+            <div className="plan-includes">WHAT'S INCLUDED</div>
+            <ul className="plan-features">
+              {FREE_FEATURES.map((feature) => (
+                <li key={feature}>
+                  <Check size={15} /> <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          <article className="plan-card plan-featured" style={{ "--plan-index": 1 } as CSSProperties}>
+            <span className="plan-badge">{isPro ? "YOUR PLAN" : "MOST POPULAR"}</span>
+            <div className="plan-heading">
+              <span className="plan-icon">
+                <TerminalSquare size={17} />
+              </span>
+              <h2>Pro</h2>
+            </div>
+            <p className="plan-description">More room for your growing API catalog.</p>
+            <div className="plan-price">
+              <strong>${annualBilling ? PRO_PRICES.year : PRO_PRICES.month}</strong>
+              <span>{annualBilling ? "/ year" : "/ month"}</span>
+            </div>
+            <p className="plan-billing-note">
+              {annualBilling
+                ? `$${monthlyEquivalent}/mo, billed yearly`
+                : "Billed monthly · cancel any time"}
+            </p>
+            <button
+              type="button"
+              className="plan-action plan-action-primary"
+              onClick={startCheckout}
+              disabled={busy || !billingEnabled}
+            >
+              {busy ? <Loader2 size={15} className="animate-spin" /> : null}
+              {proAction} {!busy && <ArrowRight size={15} />}
+            </button>
+            <div className="plan-includes">WHAT'S INCLUDED</div>
+            <ul className="plan-features">
+              {PRO_FEATURES.map((feature) => (
+                <li key={feature}>
+                  <Check size={15} /> <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
         </section>
+
         <p className="pricing-footnote">
-          * Paid tiers and marked features are mock UI only and are not
-          available in the current product.
+          <LockKeyhole size={12} className="mr-1 inline" /> Secure checkout by Stripe. Prices in USD;
+          taxes may apply.
         </p>
+
+        <section className="mx-auto mt-14 w-full max-w-3xl" aria-labelledby="faq-title">
+          <h2 id="faq-title" className="mb-5 text-center text-xl font-bold text-[#142d2a]">
+            Questions
+          </h2>
+          <div className="divide-y divide-[#142d2a]/10 rounded-2xl border border-[#142d2a]/10 bg-white/60">
+            {FAQ.map(({ q, a }) => (
+              <details key={q} className="group px-5 py-4">
+                <summary className="cursor-pointer list-none font-semibold text-[#142d2a] marker:hidden">
+                  <span className="flex items-center justify-between gap-4">
+                    {q}
+                    <span className="text-[#11745d] transition-transform group-open:rotate-45">+</span>
+                  </span>
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-[#58716d]">{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       </main>
 
       <footer className="pricing-footer">
         <Link to="/" className="pricing-footer-brand">
           <TerminalSquare size={16} /> CleanDocs
         </Link>
-        <span>No payment details are collected or saved.</span>
+        <span>
+          <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link>
+        </span>
         <Link to="/" className="pricing-footer-home">
           <ArrowLeft size={14} /> Back to home
         </Link>
       </footer>
-
-      {checkoutPlan && (
-        <div
-          className="checkout-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeCheckout();
-          }}
-        >
-          <section
-            className="checkout-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="checkout-title"
-          >
-            <header className="checkout-header">
-              <div>
-                <span className="checkout-lock">
-                  <LockKeyhole size={15} />
-                </span>
-                <div>
-                  <h2 id="checkout-title">Checkout preview</h2>
-                  <p>Secure payment UI · demo only</p>
-                </div>
-              </div>
-              <button
-                className="checkout-close"
-                type="button"
-                onClick={closeCheckout}
-                aria-label="Close checkout"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            {complete ? (
-              <div className="checkout-success">
-                <span>
-                  <CheckCircle2 size={31} />
-                </span>
-                <h3>Preview complete</h3>
-                <p>
-                  No payment was processed and no payment details were sent or
-                  saved.
-                </p>
-                <button
-                  type="button"
-                  className="checkout-submit"
-                  onClick={closeCheckout}
-                >
-                  Back to plans <ArrowRight size={15} />
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="checkout-summary">
-                  <div>
-                    <span>{checkoutPlan.name} plan</span>
-                    <small>
-                      {annualBilling
-                        ? `$${checkoutPrice}/mo equivalent · billed yearly`
-                        : "Monthly billing preview"}
-                    </small>
-                  </div>
-                  <strong>
-                    ${annualBilling ? checkoutPrice * 12 : checkoutPrice}
-                    <small>/{annualBilling ? "year" : "month"}</small>
-                  </strong>
-                </div>
-                <div className="checkout-warning" role="note">
-                  This is only a visual demo. Do not enter real payment details.
-                  Nothing is transmitted or stored.
-                </div>
-
-                <div
-                  className="payment-methods"
-                  role="group"
-                  aria-label="Payment method"
-                >
-                  <button
-                    type="button"
-                    className={paymentMethod === "card" ? "active" : ""}
-                    aria-pressed={paymentMethod === "card"}
-                    onClick={() => setPaymentMethod("card")}
-                  >
-                    <CreditCard size={16} /> Card
-                  </button>
-                  <button
-                    type="button"
-                    className={paymentMethod === "paypal" ? "active" : ""}
-                    aria-pressed={paymentMethod === "paypal"}
-                    onClick={() => setPaymentMethod("paypal")}
-                  >
-                    PayPal
-                  </button>
-                </div>
-
-                <form className="checkout-form" onSubmit={handleCheckout}>
-                  <label>
-                    Email for receipt preview
-                    <input
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                      required
-                    />
-                  </label>
-                  {paymentMethod === "card" ? (
-                    <>
-                      <label>
-                        Name on card
-                        <input
-                          type="text"
-                          name="cardholder"
-                          autoComplete="cc-name"
-                          placeholder="Full name"
-                          required
-                        />
-                      </label>
-                      <label>
-                        Card number
-                        <input
-                          type="text"
-                          name="card-number"
-                          inputMode="numeric"
-                          autoComplete="cc-number"
-                          placeholder="0000 0000 0000 0000"
-                          pattern="[0-9 ]{12,23}"
-                          maxLength={23}
-                          required
-                        />
-                      </label>
-                      <div className="checkout-form-row">
-                        <label>
-                          Expiry
-                          <input
-                            type="text"
-                            name="expiry"
-                            autoComplete="cc-exp"
-                            placeholder="MM / YY"
-                            pattern="(0[1-9]|1[0-2])\s*/\s*[0-9]{2}"
-                            required
-                          />
-                        </label>
-                        <label>
-                          Security code
-                          <input
-                            type="password"
-                            name="security-code"
-                            inputMode="numeric"
-                            autoComplete="cc-csc"
-                            placeholder="CVC"
-                            pattern="[0-9]{3,4}"
-                            maxLength={4}
-                            required
-                          />
-                        </label>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="paypal-preview">
-                      <span className="paypal-wordmark">PayPal</span>
-                      <span>Continue with PayPal preview</span>
-                    </div>
-                  )}
-                  <label className="checkout-consent">
-                    <input
-                      type="checkbox"
-                      checked={confirmed}
-                      onChange={(event) => setConfirmed(event.target.checked)}
-                      required
-                    />
-                    <span>
-                      I understand this is a demo and I will not enter real
-                      payment details.
-                    </span>
-                  </label>
-                  <button
-                    type="submit"
-                    className="checkout-submit"
-                    disabled={!confirmed}
-                  >
-                    Simulate checkout <ArrowRight size={15} />
-                  </button>
-                  <p className="checkout-legal">
-                    <LockKeyhole size={12} /> Demo only. No charge will be made.
-                  </p>
-                </form>
-              </>
-            )}
-          </section>
-        </div>
-      )}
     </div>
   );
 }
