@@ -611,10 +611,12 @@ export function generate(
   value: unknown,
   options: Partial<GenerateOptions> = {},
 ): GenerateResult {
+  // Resolve field by field so `undefined` values fall back to the defaults.
   const resolved: GenerateOptions = {
-    ...DEFAULT_OPTIONS,
-    ...options,
-    rootName: sanitizeTypeName(options.rootName ?? DEFAULT_OPTIONS.rootName),
+    rootName: sanitizeTypeName(options.rootName || DEFAULT_OPTIONS.rootName),
+    style: options.style ?? DEFAULT_OPTIONS.style,
+    exportTypes: options.exportTypes ?? DEFAULT_OPTIONS.exportTypes,
+    readonly: options.readonly ?? DEFAULT_OPTIONS.readonly,
     descriptions: options.descriptions ?? {},
   };
   const shape = infer(value, 0);

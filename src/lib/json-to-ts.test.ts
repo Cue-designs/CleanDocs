@@ -120,6 +120,14 @@ describe("generate", () => {
     expect(code).not.toContain("interface");
   });
 
+  it("treats undefined options as defaults", () => {
+    const { code } = generate(
+      { a: 1 },
+      { style: undefined, exportTypes: undefined, readonly: undefined, rootName: "" },
+    );
+    expect(code).toBe("interface RootObject {\n  a: number;\n}");
+  });
+
   it("emits custom descriptions as JSDoc and escapes comment endings", () => {
     const { code } = generate(
       { user: { name: "x" } },
