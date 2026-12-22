@@ -9,6 +9,9 @@ import { ConfigError, env } from "./env.js";
 import { ApiError, errorBody, type AppEnv } from "./http.js";
 import { log } from "./log.js";
 import { noStore, requestLog, sameOriginOnly } from "./middleware.js";
+import { docsRoutes } from "./routes/docs.js";
+import { meRoutes } from "./routes/me.js";
+import { shareRoutes } from "./routes/share.js";
 
 const KB = 1024;
 
@@ -55,6 +58,10 @@ export function createApp() {
       limits: PLAN_LIMITS,
     });
   });
+
+  app.route("/me", meRoutes);
+  app.route("/docs", docsRoutes);
+  app.route("/share", shareRoutes);
 
   app.notFound((c) => c.json(errorBody("NOT_FOUND", "Not found."), 404));
 
