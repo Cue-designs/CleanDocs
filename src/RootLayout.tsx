@@ -1,12 +1,14 @@
+import { Analytics } from "@vercel/analytics/react";
 import { Toaster } from "react-hot-toast";
 import { Outlet, ScrollRestoration } from "react-router-dom";
 
-/** Wraps every page: one toast container and scroll restoration. */
+/** Wraps every page: toasts, scroll restoration and cookieless analytics. */
 export default function RootLayout() {
   return (
     <>
       <Outlet />
       <ScrollRestoration />
+      <Analytics />
       <Toaster
         position="top-center"
         toastOptions={{
