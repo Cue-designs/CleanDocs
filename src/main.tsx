@@ -1,11 +1,29 @@
 import { StrictMode, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter, type RouteObject } from "react-router-dom";
+import RequireAuth from "./components/RequireAuth";
 import { FullPageSpinner } from "./components/ui";
 import "./index.css";
 import Home from "./pages/Home.tsx";
 import NotFound, { RouteError } from "./pages/NotFound.tsx";
 import RootLayout from "./RootLayout.tsx";
+
+/** Like lazyPage, but only for signed-in users. */
+function privatePage(path: string, load: () => Promise<{ default: ComponentType }>): RouteObject {
+  return {
+    path,
+    lazy: async () => {
+      const Page = (await load()).default;
+      return {
+        Component: () => (
+          <RequireAuth>
+            <Page />
+          </RequireAuth>
+        ),
+      };
+    },
+  };
+}
 
 /** Code-splits a page: its bundle loads when the route is first visited. */
 function lazyPage(path: string, load: () => Promise<{ default: ComponentType }>): RouteObject {
@@ -27,6 +45,8 @@ const router = createBrowserRouter([
       lazyPage("/forgot-password", () => import("./pages/auth/ForgotPassword.tsx")),
       lazyPage("/reset-password", () => import("./pages/auth/ResetPassword.tsx")),
       lazyPage("/two-factor", () => import("./pages/auth/TwoFactor.tsx")),
+      lazyPage("/d/:shareId", () => import("./pages/SharedDoc.tsx")),
+      privatePage("/docs", () => import("./pages/Docs.tsx")),
       { path: "*", Component: NotFound },
     ],
   },
