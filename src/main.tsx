@@ -48,6 +48,7 @@ const router = createBrowserRouter([
       lazyPage("/d/:shareId", () => import("./pages/SharedDoc.tsx")),
       privatePage("/docs", () => import("./pages/Docs.tsx")),
       privatePage("/account", () => import("./pages/Account.tsx")),
+      privatePage("/admin", () => import("./pages/Admin.tsx")),
       { path: "*", Component: NotFound },
     ],
   },
