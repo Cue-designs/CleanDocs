@@ -4,6 +4,7 @@
  * captures outgoing email instead of sending it.
  */
 import { createHmac, randomInt } from "node:crypto";
+import { expect } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -122,4 +123,28 @@ export function totp(secretBase32: string, now = Date.now()): string {
     (hmac[offset + 2] << 8) |
     hmac[offset + 3];
   return String(code % 1_000_000).padStart(6, "0");
+}
+
+/** Shared helpers for tests that need signed-in users. */
+export function authHelpers(fetcher: Fetcher, sent: SentEmail[]) {
+  const newBrowser = () => new Browser(fetcher);
+
+  const lastEmailTo = (to: string, subject: RegExp) =>
+    [...sent].reverse().find((e) => e.to === to && subject.test(e.subject));
+
+  /** Signs up, verifies the email and returns a signed-in browser. */
+  async function signedInUser(email: string, password = "correct horse battery") {
+    const browser = newBrowser();
+    const signUp = await browser.request("/api/auth/sign-up/email", {
+      method: "POST",
+      json: { email, password, name: "Test User", callbackURL: "/workspace" },
+    });
+    expect(signUp.status).toBe(200);
+    const verify = await browser.request(linkFrom(lastEmailTo(email, /verify/i)));
+    expect([200, 302]).toContain(verify.status);
+    expect(browser.hasCookie("session_token")).toBe(true);
+    return browser;
+  }
+
+  return { newBrowser, lastEmailTo, signedInUser };
 }
