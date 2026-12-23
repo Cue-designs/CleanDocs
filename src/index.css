@@ -2249,3 +2249,22 @@ input:focus-visible {
     @apply [transition-duration:0.01ms];
   }
 }
+
+/* Two-plan layout (Free + Pro) */
+.plan-grid.plan-grid-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+.plan-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 760px) {
+  .plan-grid.plan-grid-two {
+    grid-template-columns: 1fr;
+  }
+}

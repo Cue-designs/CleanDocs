@@ -11,7 +11,8 @@ import {
   Sparkles,
   TerminalSquare,
 } from "lucide-react";
-import layersArt from "./assets/hero.png";
+import layersArt from "../assets/hero.png";
+import UserMenu from "../components/UserMenu";
 
 type DemoTab = "json" | "types" | "docs";
 
@@ -86,9 +87,7 @@ export default function Home() {
           </a>
         </nav>
         <div className="flex items-center gap-2 sm:gap-4">
-          <Link to="/signup" className="landing-signin">
-            Sign up
-          </Link>
+          <UserMenu tone="light" />
           <Link to="/workspace" className="landing-nav-cta">
             Open workspace <ArrowRight size={15} />
           </Link>
@@ -328,6 +327,8 @@ export default function Home() {
               <Link to="/pricing">Pricing</Link>
               <a href="#workflow">How it works</a>
               <a href="#preview">Preview</a>
+              <Link to="/privacy">Privacy</Link>
+              <Link to="/terms">Terms</Link>
               <a href="#top" className="footer-top-link">
                 Back to top <ArrowUpRight size={13} />
               </a>
